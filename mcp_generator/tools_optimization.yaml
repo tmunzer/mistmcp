@@ -261,13 +261,13 @@ getSiteRrmInfo:
           [
             "24",
             "5",
-            "5_dedicated",
-            "5_selectable",
+            "5-dedicated",
+            "5-selectable",
             "6",
-            "6_dedicated",
-            "6_selectable",
+            "6-dedicated",
+            "6-selectable",
           ]
-      description: 802.11 band. Required when rrm_info_type is current_rrm_considerations or current_rrm_neighbors
+      description: 802.11 band. Required when rrm_info_type is channel_scores, current_rrm_considerations or current_rrm_neighbors; optional filter for events
       required: false
       required_if:
         rrm_info_type:
@@ -295,8 +295,7 @@ getSiteRrmInfo:
     - name: limit
       schema:
         type: integer
-        default: 200
-      description: Max number of results per page. Only applicable when rrm_info_type is events
+      description: Max number of results per page (Mist defaults to 100). Only applicable when rrm_info_type is events
       required: false
       only_if:
         rrm_info_type:
@@ -304,8 +303,7 @@ getSiteRrmInfo:
     - name: page
       schema:
         type: integer
-        default: 1
-      description: Page number for pagination. Only applicable when rrm_info_type is events
+      description: Page number for pagination (Mist defaults to 1). Only applicable when rrm_info_type is events
       required: false
       only_if:
         rrm_info_type:

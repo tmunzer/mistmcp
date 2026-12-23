@@ -36,11 +36,11 @@ class Rrm_info_type(Enum):
 class Band(Enum):
     B24 = "24"
     B5 = "5"
-    B5_DEDICATED = "5_dedicated"
-    B5_SELECTABLE = "5_selectable"
+    B5_DEDICATED = "5-dedicated"
+    B5_SELECTABLE = "5-selectable"
     B6 = "6"
-    B6_DEDICATED = "6_dedicated"
-    B6_SELECTABLE = "6_selectable"
+    B6_DEDICATED = "6-dedicated"
+    B6_SELECTABLE = "6-selectable"
 
 
 @mcp.tool(
@@ -73,7 +73,7 @@ async def get_site_rrm_info(
     band: Annotated[
         Band,
         Field(
-            description="""802.11 band. Required when rrm_info_type is current_rrm_considerations or current_rrm_neighbors""",
+            description="""802.11 band. Required when rrm_info_type is channel_scores, current_rrm_considerations or current_rrm_neighbors; optional filter for events""",
             default=None,
         ),
     ],
@@ -88,11 +88,19 @@ async def get_site_rrm_info(
         Field(description="""Time range duration (e.g. 1d, 1h, 10m)""", default=None),
     ],
     limit: Annotated[
-        int, Field(description="""Max number of results per page""", default=200)
-    ] = 200,
+        int,
+        Field(
+            description="""Max number of results per page (Mist defaults to 100). Only applicable when rrm_info_type is events""",
+            default=None,
+        ),
+    ],
     page: Annotated[
-        int, Field(description="""Page number for pagination""", default=1)
-    ] = 1,
+        int,
+        Field(
+            description="""Page number for pagination (Mist defaults to 1). Only applicable when rrm_info_type is events""",
+            default=None,
+        ),
+    ],
 ) -> dict | list | str:
     """Retrieve Radio Resource Management (RRM) information for a site. Use current_channel_planning to get the current channel plan, current_rrm_considerations to get RRM considerations for a specific device and band, current_rrm_neighbors to list current RRM neighbor APs for a band, or events to list RRM change events over a time range."""
 
