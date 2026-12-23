@@ -50,6 +50,8 @@ class Object_type(Enum):
     ORG_RFTEMPLATES = "org_rftemplates"
     ORG_SERVICES = "org_services"
     ORG_SERVICEPOLICIES = "org_servicepolicies"
+    ORG_SECURITYZONES = "org_securityzones"
+    ORG_ZONEPOLICIES = "org_zonepolicies"
     ORG_SITES = "org_sites"
     ORG_SITETEMPLATES = "org_sitetemplates"
     ORG_VPNS = "org_vpns"
@@ -712,6 +714,30 @@ async def _org_configuration_objects_getter(
                     if item.get("name")
                 ]
                 response.data = data
+        case "org_securityzones" | "org_zonepolicies":
+            if object_type == "org_securityzones":
+                get_object = mistapi.api.v1.orgs.securityzones.getOrgSecurityZone
+                list_objects = mistapi.api.v1.orgs.securityzones.listOrgSecurityZones
+            else:
+                get_object = mistapi.api.v1.orgs.zonepolicies.getOrgZonePolicy
+                list_objects = mistapi.api.v1.orgs.zonepolicies.listOrgZonePolicies
+            if object_id:
+                response = get_object(apisession, str(org_id), str(object_id))
+                await process_response(response)
+            elif name:
+                response = list_objects(apisession, org_id=str(org_id), limit=1000)
+                response = _search_object(
+                    mistapi.get_all(apisession, response), name, "name", limit=limit
+                )
+                await process_response(response)
+            else:
+                response = list_objects(apisession, org_id=str(org_id), limit=limit)
+                await process_response(response)
+                response.data = [
+                    {"name": item["name"], "id": item.get("id")}
+                    for item in response.data
+                    if item.get("name")
+                ]
         case "org_sites":
             if object_id:
                 site_id = object_id

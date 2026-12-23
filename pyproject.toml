@@ -20,7 +20,7 @@ classifiers = [
   "Topic :: System :: Networking",
   "Development Status :: 4 - Beta",
 ]
-dependencies = ["fastmcp>=3.1.0", "mcp[cli]>=1.9.2", "mistapi>=0.60.4"]
+dependencies = ["fastmcp>=3.1.0", "jsonschema>=4.22", "mcp[cli]>=1.9.2", "mistapi>=0.64.3"]
 
 [project.urls]
 "Source" = "https://github.com/tmunzer/mistmcp"

@@ -54,6 +54,8 @@
 - listSiteServicePoliciesDerived
 - listSiteVpnsDerived
 - listSiteSiteTemplatesDerived
+- listSiteSecurityZonesDerived
+- listSiteZonePoliciesDerived
 - listOrgSecPolicies
 - getOrgSecPolicy
 - getOrgUiSetting
@@ -75,7 +77,6 @@
 - searchSiteServicePathEvents
 - getOrgApplicationList
 - getOrgCurrentMatchingClientsOfAWxTag
-- getOrgAosRegisterCmd
 - getOrgMxEdgeVmParams
 - getOrgOtherDeviceStats
 - getSiteSetting
@@ -99,3 +100,8 @@
 - getOrgE911Report
 - getSiteAutoMapAssignmentStatus
 - searchSiteIotEndpoints
+- listOrgAsyncClaims
+- getOrgAsyncClaimStatus
+- searchSiteMarvisConfigActions
+- searchOrgClientFingerprints
+- getSiteDeviceDerivedConfig

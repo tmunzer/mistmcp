@@ -30,6 +30,7 @@ class Client_type(Enum):
     WIRED = "wired"
     WIRELESS = "wireless"
     NAC = "nac"
+    MARVIS = "marvis"
     ORG_GUEST = "org_guest"
     SITE_GUEST = "site_guest"
 
@@ -43,7 +44,8 @@ class Band(Enum):
 @mcp.tool(
     name="mist_search_client",
     description="""Search for clients across an organization or specific site. 
-Supports searching by client type (WAN, wired, wireless, NAC), MAC address, hostname, IP address, and more.
+Supports searching by client type (WAN, wired, wireless, NAC, Marvis), MAC address, hostname, IP address, and more.
+Marvis clients are devices where the Mist SDK is installed and actively reporting telemetry data.
 Use wildcards (*) for partial matches on MAC address, hostname, IP, and text fields.
 Different client types support different filter parameters - the tool will validate compatibility.
 
@@ -65,7 +67,7 @@ async def search_client(
     client_type: Annotated[
         Client_type,
         Field(
-            description="""Type of client: WAN, wired, wireless, NAC, Org guest, or Site guest"""
+            description="""Type of client: WAN, wired, wireless, NAC, Marvis, Org guest, or Site guest"""
         ),
     ],
     org_id: Annotated[UUID, Field(description="""Organization ID""")],
@@ -79,7 +81,7 @@ async def search_client(
     device_mac: Annotated[
         str,
         Field(
-            description="""Partial / full MAC Address of the Access Point or the Switch. Use `prefix*` for prefix search or `*substring*` for contains search (e.g. `aabbcc*` and `*bbcc*` match `aabbccddeeff`). Suffix-only wildcards (e.g. `*bccddeeff`) are not supported. Not applicable for WAN clients or Org/Site Guests""",
+            description="""Partial / full MAC Address of the Access Point or the Switch. Use `prefix*` for prefix search or `*substring*` for contains search (e.g. `aabbcc*` and `*bbcc*` match `aabbccddeeff`). Suffix-only wildcards (e.g. `*bccddeeff`) are not supported. Not applicable for Marvis clients, WAN clients or Org/Site Guests""",
             default=None,
         ),
     ],
@@ -118,10 +120,45 @@ async def search_client(
             default=None,
         ),
     ],
+    model: Annotated[
+        str,
+        Field(
+            description="""Filter by device model. Only applicable for Marvis clients""",
+            default=None,
+        ),
+    ],
+    mfg: Annotated[
+        str,
+        Field(
+            description="""Filter by device manufacturer. Only applicable for Marvis clients""",
+            default=None,
+        ),
+    ],
+    serial: Annotated[
+        str,
+        Field(
+            description="""Filter by device serial number. Only applicable for Marvis clients""",
+            default=None,
+        ),
+    ],
+    os_type: Annotated[
+        str,
+        Field(
+            description="""Filter by device OS type or platform. Only applicable for Marvis clients""",
+            default=None,
+        ),
+    ],
+    os_version: Annotated[
+        str,
+        Field(
+            description="""Filter by device OS version. Only applicable for Marvis clients""",
+            default=None,
+        ),
+    ],
     text: Annotated[
         str,
         Field(
-            description="""Free text search in client details (supports * wildcard). Not applicable for WAN clients or Org/Site Guests""",
+            description="""Free text search in client details (supports * wildcard). Not applicable for Marvis clients, WAN clients or Org/Site Guests""",
             default=None,
         ),
     ],
@@ -179,19 +216,51 @@ async def search_client(
                 }
             )
 
-        if hostname and client_type.value not in ["wireless", "nac", "wan"]:
+        if hostname and client_type.value not in ["wireless", "nac", "marvis", "wan"]:
             raise ToolError(
                 {
                     "status_code": 400,
-                    "message": '`hostname` parameter can only be used when `client_type` is in "wireless", "nac", "wan".',
+                    "message": '`hostname` parameter can only be used when `client_type` is in "wireless", "nac", "marvis", "wan".',
                 }
             )
 
-        if ip and client_type.value not in ["wan", "wired", "wireless"]:
+        if ip and client_type.value not in ["wan", "wired", "wireless", "marvis"]:
             raise ToolError(
                 {
                     "status_code": 400,
-                    "message": '`ip` parameter can only be used when `client_type` is in "wan", "wired", "wireless".',
+                    "message": '`ip` parameter can only be used when `client_type` is in "wan", "wired", "wireless", "marvis".',
+                }
+            )
+
+        if mfg and client_type.value not in ["marvis"]:
+            raise ToolError(
+                {
+                    "status_code": 400,
+                    "message": '`mfg` parameter can only be used when `client_type` is "marvis".',
+                }
+            )
+
+        if serial and client_type.value not in ["marvis"]:
+            raise ToolError(
+                {
+                    "status_code": 400,
+                    "message": '`serial` parameter can only be used when `client_type` is "marvis".',
+                }
+            )
+
+        if os_type and client_type.value not in ["marvis"]:
+            raise ToolError(
+                {
+                    "status_code": 400,
+                    "message": '`os_type` parameter can only be used when `client_type` is "marvis".',
+                }
+            )
+
+        if os_version and client_type.value not in ["marvis"]:
+            raise ToolError(
+                {
+                    "status_code": 400,
+                    "message": '`os_version` parameter can only be used when `client_type` is "marvis".',
                 }
             )
 
@@ -270,6 +339,23 @@ async def search_client(
                     mac=str(mac) if mac else None,
                     hostname=str(hostname) if hostname else None,
                     text=str(text) if text else None,
+                    start=str(start) if start else None,
+                    end=str(end) if end else None,
+                    limit=limit,
+                )
+                await process_response(response)
+            case "marvis":
+                response = mistapi.api.v1.orgs.stats.searchOrgMarvisClientsStats(
+                    apisession,
+                    org_id=str(org_id),
+                    wifi_mac=mac if mac else None,
+                    wifi_ip=ip if ip else None,
+                    hostname=hostname if hostname else None,
+                    model=model if model else None,
+                    mfg=mfg if mfg else None,
+                    serial=serial if serial else None,
+                    os_type=os_type if os_type else None,
+                    os_version=os_version if os_version else None,
                     start=str(start) if start else None,
                     end=str(end) if end else None,
                     limit=limit,

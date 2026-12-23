@@ -21,7 +21,7 @@ from pydantic import Field
 
 from mistmcp.logger import logger
 from mistmcp.request_processor import get_apisession
-from mistmcp.response_formatter import format_response
+from mistmcp.response_formatter import add_inventory_device_ids, format_response
 from mistmcp.response_processor import handle_network_error, process_response
 from mistmcp.server import mcp
 
@@ -126,11 +126,7 @@ async def search_device(
         )
         await process_response(response)
         if isinstance(response.data, dict):
-            for device in response.data.get("results", []):
-                if device.get("vc_mac"):
-                    device["device_id"] = f"00000000-0000-0000-1000-{device['vc_mac']}"
-                else:
-                    device["device_id"] = f"00000000-0000-0000-1000-{device['mac']}"
+            add_inventory_device_ids(response.data.get("results", []))
     except ToolError:
         raise
     except Exception as _exc:

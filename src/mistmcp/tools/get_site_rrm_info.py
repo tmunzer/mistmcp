@@ -36,11 +36,11 @@ class Rrm_info_type(Enum):
 class Band(Enum):
     B24 = "24"
     B5 = "5"
-    B5_DEDICATED = "5_dedicated"
-    B5_SELECTABLE = "5_selectable"
+    B5_DEDICATED = "5-dedicated"
+    B5_SELECTABLE = "5-selectable"
     B6 = "6"
-    B6_DEDICATED = "6_dedicated"
-    B6_SELECTABLE = "6_selectable"
+    B6_DEDICATED = "6-dedicated"
+    B6_SELECTABLE = "6-selectable"
 
 
 @mcp.tool(
@@ -60,7 +60,7 @@ async def get_site_rrm_info(
     rrm_info_type: Annotated[
         Rrm_info_type,
         Field(
-            description="""Type of RRM information to retrieve: current_channel_planning returns the current channel plan for the site; current_rrm_considerations returns per-AP RRM considerations (requires device_id and band); current_rrm_neighbors lists current RRM neighbor APs for a band (requires band); events lists RRM change events over a time range"""
+            description="""Type of RRM information to retrieve: current_channel_planning returns the current channel plan for the site; current_rrm_considerations returns per-AP RRM considerations (requires device_id and band); current_rrm_neighbors lists current RRM neighbor APs for a band (requires band); events lists RRM change events for a band over a time range (requires band)"""
         ),
     ],
     device_id: Annotated[
@@ -73,7 +73,7 @@ async def get_site_rrm_info(
     band: Annotated[
         Band,
         Field(
-            description="""802.11 band. Required when rrm_info_type is current_rrm_considerations or current_rrm_neighbors""",
+            description="""802.11 band. Required when rrm_info_type is channel_scores, current_rrm_considerations, current_rrm_neighbors or events""",
             default=None,
         ),
     ],
@@ -85,13 +85,24 @@ async def get_site_rrm_info(
     ],
     duration: Annotated[
         str,
-        Field(description="""Time range duration (e.g. 1d, 1h, 10m)""", default=None),
+        Field(
+            description="""Time range duration (e.g. 1d, 1h, 10m). Only applicable when rrm_info_type is events""",
+            default=None,
+        ),
     ],
     limit: Annotated[
-        int, Field(description="""Max number of results per page""", default=None)
+        int,
+        Field(
+            description="""Max number of results per page (Mist defaults to 100). Only applicable when rrm_info_type is events""",
+            default=None,
+        ),
     ],
     page: Annotated[
-        int, Field(description="""Page number for pagination""", default=None)
+        int,
+        Field(
+            description="""Page number for pagination (Mist defaults to 1). Only applicable when rrm_info_type is events""",
+            default=None,
+        ),
     ],
 ) -> dict | list | str:
     """Retrieve Radio Resource Management (RRM) information for a site. Use current_channel_planning to get the current channel plan, current_rrm_considerations to get RRM considerations for a specific device and band, current_rrm_neighbors to list current RRM neighbor APs for a band, or events to list RRM change events over a time range."""
@@ -151,6 +162,15 @@ async def get_site_rrm_info(
                     }
                 )
 
+        if object_type.value == "events":
+            if not band:
+                raise ToolError(
+                    {
+                        "status_code": 400,
+                        "message": '`band` parameter is required when `rrm_info_type` is "events".',
+                    }
+                )
+
         if duration and rrm_info_type.value not in ["events"]:
             raise ToolError(
                 {
@@ -174,7 +194,7 @@ async def get_site_rrm_info(
                     "message": '`page` parameter can only be used when `rrm_info_type` is "events".',
                 }
             )
-            
+
         match object_type.value:
             case "channel_scores":
                 response = mistapi.api.v1.sites.rrm.getSiteChannelScores(
@@ -204,14 +224,10 @@ async def get_site_rrm_info(
                 )
                 await process_response(response)
             case "events":
-                if not limit:
-                    limit = 200
-                if not page:
-                    page = 1
                 response = mistapi.api.v1.sites.rrm.listSiteRrmEvents(
                     apisession,
                     site_id=str(site_id),
-                    band=band.value if band else None,
+                    band=str(band.value),
                     start=str(start) if start else None,
                     end=str(end) if end else None,
                     duration=duration if duration else None,

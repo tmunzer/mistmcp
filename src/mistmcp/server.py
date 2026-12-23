@@ -119,6 +119,8 @@ Site-level takes precedence when both org and site objects of the same type exis
 | org_rftemplates | RF templates (channels, TX power, bands) |
 | org_services | Application/service definitions |
 | org_servicepolicies | Security/firewall policies |
+| org_securityzones | SRX security zones |
+| org_zonepolicies | Policies between security zones |
 | org_sites | List all sites — primary way to get `site_id` |
 | org_sitetemplates | Site attribute/settings templates |
 | org_vpns | WAN Overlay VPN hub/spoke configs |
@@ -164,6 +166,8 @@ Site-level takes precedence when both org and site objects of the same type exis
 | org_rftemplates | Org RF templates |
 | org_services | Org services |
 | org_servicepolicies | Org service policies |
+| org_securityzones | Org security zones |
+| org_zonepolicies | Org zone policies |
 | org_sites | Org sites |
 | org_sitetemplates | Org site templates |
 | org_vpns | Org VPNs |
@@ -254,8 +258,7 @@ def _configure_write_visibility(mcp_server: FastMCP, config: ServerConfig) -> No
         Visibility(False, tags=_PROTECTED_WRITE_TAGS, components={"tool"})
     )
     if visible:
-        mcp_server.add_transform(Visibility(
-            True, tags=visible, components={"tool"}))
+        mcp_server.add_transform(Visibility(True, tags=visible, components={"tool"}))
 
 
 def create_mcp_server(config: ServerConfig) -> FastMCP:

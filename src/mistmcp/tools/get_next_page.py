@@ -18,7 +18,7 @@ from fastmcp import Context
 from fastmcp.exceptions import ToolError
 from mistmcp.request_processor import get_apisession
 from mistmcp.response_processor import process_response, handle_network_error
-from mistmcp.response_formatter import format_response
+from mistmcp.response_formatter import apply_page_formatter, format_response
 from mistmcp.server import mcp
 from mistmcp.logger import logger
 
@@ -50,6 +50,7 @@ async def get_next_page(
     try:
         response = apisession.mist_get(url)
         await process_response(response)
+        apply_page_formatter(url, response)
     except ToolError:
         raise
     except Exception as _exc:
