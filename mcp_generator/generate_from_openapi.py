@@ -402,8 +402,11 @@ def _process_params(
         tmp_mistapi_parameters = ""
         annotations = []
 
-        # Apply short description for well-known common parameters
-        if tmp_param["name"] in COMMON_PARAM_SHORT_DESCRIPTIONS:
+        # Apply short description for well-known common parameters, except
+        # conditional ones whose description documents when they apply.
+        if tmp_param["name"] in COMMON_PARAM_SHORT_DESCRIPTIONS and not (
+            parameter.get("only_if") or parameter.get("required_if")
+        ):
             tmp_param["description"] = COMMON_PARAM_SHORT_DESCRIPTIONS[tmp_param["name"]]
 
         # Add description and validation annotations
@@ -462,9 +465,9 @@ def _process_params(
                     # discard empty enums
                     if entry == "":
                         continue
-                    e = entry.replace("/", "_").replace("-", "_")
-                    tmp_choices.append(snake_case(e))
-                    tmp_enum += f'    {_enum_member_name(e)} = "{e}"\n'
+                    # Keep the API value verbatim (e.g. `5-dedicated`); only the member name is sanitized.
+                    tmp_choices.append(snake_case(entry.replace("/", "_")))
+                    tmp_enum += f'    {_enum_member_name(entry)} = "{entry}"\n'
                 if (
                     not tmp_param["required"]
                     and not tmp_param["default"]

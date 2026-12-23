@@ -97,7 +97,9 @@ getInsightMetrics:
     client:
       get:
         operationId: getSiteInsightMetrics
-        function: mistapi.api.v1.sites.insights.getSiteInsightMetricsForClient(apisession, site_id=str(site_id), client_mac=str(mac), metrics=str(metric), start=str(start) if start else None, end=str(end) if end else None, duration=str(duration) if duration else None, interval=str(interval) if interval else None, limit=limit, page=page)
+        # The spec/SDK route `/insights/client/{client_mac}` returns 404; Mist serves `/stats`.
+        function: >-
+          apisession.mist_get(f"/api/v1/sites/{site_id}/insights/client/{mac}/stats", query={k: str(v) for k, v in {"metrics": metric, "start": start, "end": end, "duration": duration, "interval": interval, "limit": limit, "page": page}.items() if v is not None})
 
     ap:
       get:
@@ -246,7 +248,7 @@ getSiteRrmInfo:
             current_rrm_neighbors,
             events,
           ]
-      description: "Type of RRM information to retrieve: current_channel_planning returns the current channel plan for the site; current_rrm_considerations returns per-AP RRM considerations (requires device_id and band); current_rrm_neighbors lists current RRM neighbor APs for a band (requires band); events lists RRM change events over a time range"
+      description: "Type of RRM information to retrieve: current_channel_planning returns the current channel plan for the site; current_rrm_considerations returns per-AP RRM considerations (requires device_id and band); current_rrm_neighbors lists current RRM neighbor APs for a band (requires band); events lists RRM change events for a band over a time range (requires band)"
       required: true
     - name: device_id
       schema:
@@ -270,13 +272,14 @@ getSiteRrmInfo:
             "6-dedicated",
             "6-selectable",
           ]
-      description: 802.11 band. Required when rrm_info_type is channel_scores, current_rrm_considerations or current_rrm_neighbors; optional filter for events
+      description: 802.11 band. Required when rrm_info_type is channel_scores, current_rrm_considerations, current_rrm_neighbors or events
       required: false
       required_if:
         rrm_info_type:
           - current_rrm_considerations
           - current_rrm_neighbors
           - channel_scores
+          - events
     - name: start
       schema:
         type: integer
@@ -331,7 +334,7 @@ getSiteRrmInfo:
     events:
       list:
         operationId: listSiteRrmEvents
-        function: mistapi.api.v1.sites.rrm.listSiteRrmEvents(apisession, site_id=str(site_id), band=band.value if band else None, start=str(start) if start else None, end=str(end) if end else None, duration=duration if duration else None, limit=limit, page=page)
+        function: mistapi.api.v1.sites.rrm.listSiteRrmEvents(apisession, site_id=str(site_id), band=str(band.value), start=str(start) if start else None, end=str(end) if end else None, duration=duration if duration else None, limit=limit, page=page)
 
 getOrgLicenses:
   type: tool_consolidation
@@ -705,7 +708,9 @@ searchDeviceConfigHistory:
     history:
       list:
         operationId: searchSiteDeviceConfigHistory
-        function: mistapi.api.v1.sites.devices.searchSiteDeviceConfigHistory(apisession, site_id=str(site_id), type=device_type.value if device_type else None, mac=str(device_mac) if device_mac else None, start=str(start) if start else None, end=str(end) if end else None, limit=limit )
+        # Mist ignores the documented `mac` filter but honours `<type>=<mac>` (e.g. `ap=`).
+        function: >-
+          apisession.mist_get(f"/api/v1/sites/{site_id}/devices/config_history/search", query={k: str(v) for k, v in {"type": device_type.value, device_type.value: device_mac, "start": start, "end": end, "limit": limit}.items() if v}) if device_mac else mistapi.api.v1.sites.devices.searchSiteDeviceConfigHistory(apisession, site_id=str(site_id), type=device_type.value if device_type else None, start=str(start) if start else None, end=str(end) if end else None, limit=limit )
     last_configs:
       list:
         operationId: searchSiteDeviceLastConfigs

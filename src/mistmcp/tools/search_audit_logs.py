@@ -49,7 +49,13 @@ async def search_audit_logs(
             description="""Whether to retrieve audit logs for the account or a specific organization. If `org` is selected, the `org_id` parameter is required"""
         ),
     ],
-    org_id: Annotated[UUID, Field(description="""Organization ID""", default=None)],
+    org_id: Annotated[
+        UUID,
+        Field(
+            description="""ID of the organization to retrieve audit logs for""",
+            default=None,
+        ),
+    ],
     start: Annotated[
         int, Field(description="""Start of time range (epoch seconds)""", default=None)
     ],

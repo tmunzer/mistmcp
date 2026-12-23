@@ -70,7 +70,13 @@ async def get_stats(
         ),
     ],
     org_id: Annotated[UUID, Field(description="""Organization ID""")],
-    site_id: Annotated[UUID, Field(description="""Site ID""", default=None)],
+    site_id: Annotated[
+        UUID,
+        Field(
+            description="""Site ID (required for site-level stats: site_mxedges, site_wireless_clients, site_devices, site_bgp, site_ospf, site_ports, site_vtep)""",
+            default=None,
+        ),
+    ],
     device_type: Annotated[
         Device_type,
         Field(

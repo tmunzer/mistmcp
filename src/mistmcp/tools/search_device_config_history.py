@@ -99,14 +99,30 @@ async def search_device_config_history(
         object_type = query_type
         match object_type.value:
             case "history":
-                response = mistapi.api.v1.sites.devices.searchSiteDeviceConfigHistory(
-                    apisession,
-                    site_id=str(site_id),
-                    type=device_type.value if device_type else None,
-                    mac=str(device_mac) if device_mac else None,
-                    start=str(start) if start else None,
-                    end=str(end) if end else None,
-                    limit=limit,
+                response = (
+                    apisession.mist_get(
+                        f"/api/v1/sites/{site_id}/devices/config_history/search",
+                        query={
+                            k: str(v)
+                            for k, v in {
+                                "type": device_type.value,
+                                device_type.value: device_mac,
+                                "start": start,
+                                "end": end,
+                                "limit": limit,
+                            }.items()
+                            if v
+                        },
+                    )
+                    if device_mac
+                    else mistapi.api.v1.sites.devices.searchSiteDeviceConfigHistory(
+                        apisession,
+                        site_id=str(site_id),
+                        type=device_type.value if device_type else None,
+                        start=str(start) if start else None,
+                        end=str(end) if end else None,
+                        limit=limit,
+                    )
                 )
                 await process_response(response)
             case "last_configs":

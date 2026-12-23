@@ -126,17 +126,21 @@ async def get_insight_metrics(
                 )
                 await process_response(response)
             case "client":
-                response = mistapi.api.v1.sites.insights.getSiteInsightMetricsForClient(
-                    apisession,
-                    site_id=str(site_id),
-                    client_mac=str(mac),
-                    metrics=str(metric),
-                    start=str(start) if start else None,
-                    end=str(end) if end else None,
-                    duration=str(duration) if duration else None,
-                    interval=str(interval) if interval else None,
-                    limit=limit,
-                    page=page,
+                response = apisession.mist_get(
+                    f"/api/v1/sites/{site_id}/insights/client/{mac}/stats",
+                    query={
+                        k: str(v)
+                        for k, v in {
+                            "metrics": metric,
+                            "start": start,
+                            "end": end,
+                            "duration": duration,
+                            "interval": interval,
+                            "limit": limit,
+                            "page": page,
+                        }.items()
+                        if v is not None
+                    },
                 )
                 await process_response(response)
             case "ap":

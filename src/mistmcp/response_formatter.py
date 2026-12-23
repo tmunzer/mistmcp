@@ -13,7 +13,7 @@
 import json
 import re
 from collections.abc import Callable
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, parse_qsl, urlencode, urlparse
 
 from fastmcp.exceptions import ToolError
 from mistapi.__api_response import APIResponse
@@ -52,8 +52,9 @@ _NAME_SUMMARY_COLLECTIONS = {
     ),
     "sites": "evpn_topologies|maps|mxedges|webhooks",
 }
+_INVENTORY_SEARCH_PATH = re.compile(r"^/api/v1/orgs/[^/]+/inventory/search$")
 _PAGE_FORMATTERS: tuple[tuple[re.Pattern, Callable[[list], list]], ...] = (
-    (re.compile(r"^/api/v1/orgs/[^/]+/inventory/search$"), add_inventory_device_ids),
+    (_INVENTORY_SEARCH_PATH, add_inventory_device_ids),
     (
         re.compile(r"^/api/v1/(?:orgs|sites)/[^/]+/wlans$"),
         lambda items: summarize_items(items, "ssid"),
@@ -89,13 +90,14 @@ def _validate_config_history_mac(response: APIResponse) -> None:
     if not _CONFIG_HISTORY_PATH.fullmatch(url.path):
         return
     query = parse_qs(url.query)
-    if not (mac := query.get("mac")):
+    device_type = (query.get("type") or query.get("device_type") or ["ap"])[0]
+    # History is filtered with `<type>=<mac>`; last_configs uses `mac`.
+    if not (mac := query.get("mac") or query.get(device_type)):
         return
 
     def normalize(value: str) -> str:
         return value.replace(":", "").replace("-", "").lower()
 
-    device_type = (query.get("type") or query.get("device_type") or ["ap"])[0]
     expected = normalize(mac[0])
     results = response.data.get("results") if isinstance(response.data, dict) else None
     if isinstance(results, list):
@@ -176,6 +178,46 @@ def format_response_data(response: APIResponse) -> dict | list:
     return data
 
 
+def _pin_inventory_window(response: APIResponse, data: dict | list) -> None:
+    """Keep the inventory search ``start``/``end`` window fixed across pages.
+
+    Mist returns a fresh ``now-1h..now`` window on every inventory page (and in
+    its ``next`` URL). Reuse the window of the request when it has one (later
+    pages), otherwise the window of the first response.
+    """
+    url = urlparse(response.url or "")
+    if not isinstance(data, dict) or not _INVENTORY_SEARCH_PATH.fullmatch(
+        url.path.rstrip("/")
+    ):
+        return
+    query = parse_qs(url.query)
+    window = {
+        key: (query[key][0] if key in query else data.get(key))
+        for key in ("start", "end")
+    }
+    if any(value is None for value in window.values()):
+        return
+    for key, value in window.items():
+        if key in data:
+            data[key] = _to_number(value)
+    if isinstance(data.get("next"), str):
+        next_url = urlparse(data["next"])
+        next_query = [
+            (key, str(window[key]) if key in window else value)
+            for key, value in parse_qsl(next_url.query)
+        ]
+        data["next"] = next_url._replace(query=urlencode(next_query)).geturl()
+
+
+def _to_number(value: object) -> object:
+    if isinstance(value, str):
+        try:
+            return float(value) if "." in value else int(value)
+        except ValueError:
+            return value
+    return value
+
+
 def format_response(
     response: APIResponse | dict | list, response_format: str
 ) -> dict | list | str:
@@ -188,6 +230,7 @@ def format_response(
         _validate_config_history_mac(response)
         logger.debug("Formatting API response with pagination metadata")
         data = format_response_data(response)
+        _pin_inventory_window(response, data)
     else:
         data = response
     if response_format == "string":
