@@ -36,6 +36,8 @@ org_deviceprofile_gateway: deviceprofile_gateway
 org_network: network
 
 org_servicepolicy: org_service_policy
+org_securityzone: securityzone
+org_zonepolicy: zonepolicy
 
 org_vpn: vpn
 

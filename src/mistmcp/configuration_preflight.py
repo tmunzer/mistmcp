@@ -16,6 +16,7 @@ from mistmcp.tools.schemas_data import SCHEMAS_DATA
 _SCHEMA_KEYS = {
     "org_gatewaytemplates": "gatewaytemplate",
     "org_servicepolicies": "org_servicepolicy",
+    "org_zonepolicies": "org_zonepolicy",
     "org_wxrules": "org_wxlanrule",
     "org_wxtags": "org_wxlantag",
     "site_wxrules": "site_wxlanrule",
@@ -202,6 +203,8 @@ def configuration_confirmation_message(
         "site_devices": "device",
         "org_sites": "site",
         "org_info": "organization information",
+        "org_securityzones": "security zone",
+        "org_zonepolicies": "zone policy",
         "org_settings": "organization settings",
         "site_settings": "site settings",
     }.get(object_type, object_type)

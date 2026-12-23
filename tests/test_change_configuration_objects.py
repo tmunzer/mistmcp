@@ -6,6 +6,7 @@ import pytest
 from fastmcp.exceptions import ToolError
 
 from mistmcp.tools import change_configuration_objects as change
+from mistmcp.tools import get_configuration_objects as read
 
 ORG_ID = UUID(int=1)
 WLAN_ID = UUID(int=2)
@@ -106,3 +107,112 @@ async def test_update_previews_only_target_and_keeps_original_payload(
     else:
         write.assert_not_called()
         assert result == {"message": "Action declined by user."}
+
+
+@pytest.fixture(params=["securityzones", "zonepolicies"])
+def zone_config(request):
+    collection = request.param
+    fields = {"name": "Office"}
+    if collection == "zonepolicies":
+        fields.update(from_zones=["corp"], to_zones=["wan"], services=["dns"])
+    return f"org_{collection}", f"/api/v1/orgs/{ORG_ID}/{collection}", fields
+
+
+async def test_read_org_zone_objects(monkeypatch, zone_config):
+    object_type, uri, fields = zone_config
+    session = Mock()
+    obj = {"id": str(WLAN_ID), **fields}
+    session.mist_get.side_effect = [
+        SimpleNamespace(status_code=200, data=[obj]),
+        SimpleNamespace(status_code=200, data=obj),
+    ]
+    monkeypatch.setattr(
+        read, "get_apisession", AsyncMock(return_value=(session, "json"))
+    )
+    monkeypatch.setattr(read, "format_response", lambda response, _: response.data)
+
+    args = (ORG_ID, read.Object_type(object_type), None)
+    listed = await read.get_configuration_objects(*args, None, None, None, False, 5)
+    detail = await read.get_configuration_objects(*args, WLAN_ID, None, None, False, 5)
+
+    assert listed == [{"name": "Office", "id": str(WLAN_ID)}]
+    assert detail == obj
+    assert [call.kwargs["uri"] for call in session.mist_get.call_args_list] == [
+        uri,
+        f"{uri}/{WLAN_ID}",
+    ]
+    assert session.mist_get.call_args_list[0].kwargs["query"]["limit"] == "5"
+
+
+async def test_new_zone_types_require_create_fields(monkeypatch, zone_config):
+    object_type, _, _ = zone_config
+    session = AsyncMock()
+    monkeypatch.setattr(change, "get_apisession", session)
+
+    with pytest.raises(ToolError, match="missing required fields: name"):
+        await change.change_configuration_objects(
+            change.Action_type.CREATE,
+            change.Object_type(object_type),
+            {},
+            ORG_ID,
+            None,
+            None,
+            Mock(),
+        )
+    session.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    ("action", "method"),
+    [("create", "mist_post"), ("update", "mist_put"), ("delete", "mist_delete")],
+)
+async def test_write_org_zone_objects_after_approval(
+    monkeypatch, zone_config, action, method
+):
+    object_type, uri, fields = zone_config
+    session = Mock()
+    write = getattr(session, method)
+    write.return_value = SimpleNamespace(status_code=200, data={"ok": True})
+    session.mist_get.return_value = SimpleNamespace(
+        status_code=200, data={"name": "Office"}
+    )
+    monkeypatch.setattr(
+        change, "get_apisession", AsyncMock(return_value=(session, "json"))
+    )
+    monkeypatch.setattr(change, "format_response", lambda response, _: response.data)
+    object_id = None if action == "create" else WLAN_ID
+    payload = (
+        fields
+        if action == "create"
+        else {"name": "Renamed"}
+        if action == "update"
+        else None
+    )
+
+    async def confirm(*, message, ctx):
+        write.assert_not_called()
+        assert message.startswith(f"The agent wants to {action} ")
+        assert '"Office"' in message
+        if object_id is not None:
+            session.mist_get.assert_called_once_with(uri=f"{uri}/{object_id}", query={})
+        else:
+            session.mist_get.assert_not_called()
+        return SimpleNamespace(action="accept")
+
+    monkeypatch.setattr(change, "config_elicitation_handler", confirm)
+    result = await change.change_configuration_objects(
+        change.Action_type(action),
+        change.Object_type(object_type),
+        payload,
+        ORG_ID,
+        None,
+        object_id,
+        Mock(),
+    )
+    assert result == {"ok": True}
+    write.assert_called_once()
+    assert write.call_args.kwargs["uri"] == (
+        uri if object_id is None else f"{uri}/{object_id}"
+    )
+    if payload is not None:
+        assert write.call_args.kwargs["body"] == payload

@@ -50,6 +50,12 @@ CHANGE_CONFIGURATION_OBJECTS_OPERATION_IDS = [
     "updateOrgServicePolicy",
     "createOrgServicePolicy",
     "deleteOrgServicePolicy",
+    "createOrgSecurityZone",
+    "updateOrgSecurityZone",
+    "deleteOrgSecurityZone",
+    "createOrgZonePolicy",
+    "updateOrgZonePolicy",
+    "deleteOrgZonePolicy",
     "updateOrgSiteTemplate",
     "createOrgSiteTemplate",
     "deleteOrgSiteTemplate",
@@ -145,6 +151,8 @@ class Object_type(Enum):
     ORG_RFTEMPLATES = "org_rftemplates"
     ORG_SERVICES = "org_services"
     ORG_SERVICEPOLICIES = "org_servicepolicies"
+    ORG_SECURITYZONES = "org_securityzones"
+    ORG_ZONEPOLICIES = "org_zonepolicies"
     ORG_SITES = "org_sites"
     ORG_SITETEMPLATES = "org_sitetemplates"
     ORG_VPNS = "org_vpns"
@@ -809,6 +817,22 @@ async def _org_function(
                         )
                     )
                     await process_response(response)
+            case "org_securityzones" | "org_zonepolicies":
+                if object_type == Object_type.ORG_SECURITYZONES:
+                    create_object = mistapi.api.v1.orgs.securityzones.createOrgSecurityZone
+                    update_object = mistapi.api.v1.orgs.securityzones.updateOrgSecurityZone
+                    delete_object = mistapi.api.v1.orgs.securityzones.deleteOrgSecurityZone
+                else:
+                    create_object = mistapi.api.v1.orgs.zonepolicies.createOrgZonePolicy
+                    update_object = mistapi.api.v1.orgs.zonepolicies.updateOrgZonePolicy
+                    delete_object = mistapi.api.v1.orgs.zonepolicies.deleteOrgZonePolicy
+                if action_type == Action_type.CREATE:
+                    response = create_object(apisession, str(org_id), payload)
+                elif action_type == Action_type.UPDATE:
+                    response = update_object(apisession, str(org_id), str(object_id), payload)
+                else:
+                    response = delete_object(apisession, str(org_id), str(object_id))
+                await process_response(response)
             case "org_sitetemplates":
                 if action_type.value == "update":
                     response = mistapi.api.v1.orgs.sitetemplates.updateOrgSiteTemplate(
