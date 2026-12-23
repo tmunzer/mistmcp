@@ -88,8 +88,11 @@ getInsightMetrics:
   requests:
     site:
       get:
-        operationId: getSiteInsightMetrics
-        function: mistapi.api.v1.sites.insights.getSiteInsightMetrics(apisession, site_id=str(site_id), metrics=str(metric), start=str(start) if start else None, end=str(end) if end else None, duration=str(duration) if duration else None, interval=str(interval) if interval else None, limit=limit, page=page)
+        operationId: getSiteInsightMetricsForSite
+        function: >-
+          mistapi.api.v1.sites.insights.getSiteInsightMetricsForSite(apisession, site_id=str(site_id), metrics=metric,
+          start=str(start) if start is not None else None, end=str(end) if end is not None else None,
+          duration=duration, interval=interval, limit=limit, page=page)
 
     client:
       get:

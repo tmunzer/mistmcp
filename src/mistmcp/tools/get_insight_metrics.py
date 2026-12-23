@@ -11,7 +11,6 @@
 """
 
 import mistapi
-from fastmcp import Context
 from fastmcp.exceptions import ToolError
 from mistmcp.request_processor import get_apisession
 from mistmcp.response_processor import process_response, handle_network_error
@@ -114,14 +113,14 @@ async def get_insight_metrics(
     try:
         match object_type.value:
             case "site":
-                response = mistapi.api.v1.sites.insights.getSiteInsightMetrics(
+                response = mistapi.api.v1.sites.insights.getSiteInsightMetricsForSite(
                     apisession,
                     site_id=str(site_id),
-                    metrics=str(metric),
-                    start=str(start) if start else None,
-                    end=str(end) if end else None,
-                    duration=str(duration) if duration else None,
-                    interval=str(interval) if interval else None,
+                    metrics=metric,
+                    start=str(start) if start is not None else None,
+                    end=str(end) if end is not None else None,
+                    duration=duration,
+                    interval=interval,
                     limit=limit,
                     page=page,
                 )

@@ -3,8 +3,56 @@ from unittest.mock import AsyncMock, Mock
 from uuid import UUID
 
 import pytest
+from mistapi.__api_response import APIResponse
 
 import mistmcp.tools.upgrades as upgrades
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("scope", ["org", "site"])
+async def test_available_device_versions_filter_models_in_api_response(
+    monkeypatch, scope
+) -> None:
+    entries = [
+        {"model": "AP45", "version": "1.0"},
+        {"model": "AP34", "version": "2.0"},
+        {"model": "AP45E", "version": "3.0"},
+    ]
+    sdk = (
+        upgrades.mistapi.api.v1.orgs
+        if scope == "org"
+        else upgrades.mistapi.api.v1.sites
+    )
+    response = APIResponse(None, "")
+    response.status_code = 200
+    response.data = entries
+    monkeypatch.setattr(
+        sdk.devices,
+        f"list{scope.title()}AvailableDeviceVersions",
+        Mock(return_value=response),
+    )
+    monkeypatch.setattr(
+        upgrades, "get_apisession", AsyncMock(return_value=(object(), "json"))
+    )
+    scope_id = UUID("11111111-1111-1111-1111-111111111111")
+
+    result = await upgrades.upgrades(
+        action_type=upgrades.UpgradeActionType(
+            f"list_{scope}_available_device_versions"
+        ),
+        org_id=scope_id if scope == "org" else None,
+        site_id=scope_id if scope == "site" else None,
+        upgrade_id=None,
+        payload=None,
+        firmware_type=None,
+        model="ap45, AP34",
+        channel=None,
+        mac=None,
+        status=None,
+        ctx=Mock(),
+    )
+
+    assert result == entries[:2]
 
 
 @pytest.mark.asyncio

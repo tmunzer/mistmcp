@@ -155,7 +155,7 @@ async def test_run_utilities_executes_supported_command(monkeypatch) -> None:
                 "timeout": timeout,
             }
         )
-        return FakeUtilityResponse(ws_data=["pong"])
+        return FakeUtilityResponse(ws_data=["po", "ng\n", "done"])
 
     async def fake_get_apisession():
         return object(), "json"
@@ -186,7 +186,8 @@ async def test_run_utilities_executes_supported_command(monkeypatch) -> None:
     assert recorded_call["host"] == "8.8.8.8"
     assert recorded_call["timeout"] == 25
     assert result["completed"] is True
-    assert result["stream_output"] == ["pong"]
+    assert result["stream_output"] == ["po", "ng\n", "done"]
+    assert result["stream_output_text"] == "pong\ndone"
     assert ctx.progress_updates
 
 

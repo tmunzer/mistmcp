@@ -966,7 +966,7 @@ wheels = [
 
 [[package]]
 name = "mistapi"
-version = "0.64.2"
+version = "0.64.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "deprecation" },
@@ -977,9 +977,9 @@ dependencies = [
     { name = "tabulate" },
     { name = "websocket-client" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/20/0e/2e5fc03e7ff0897f11f85bad1a647c0b193b3dcff5e29e665fee5fae84da/mistapi-0.64.2.tar.gz", hash = "sha256:abbd1d74fff00f0a0e3df11353220c2750bc385364f41e4173b543c9393086ee", size = 6423620, upload-time = "2026-11-25T13:36:22.881Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/2b/8d/5d29841443c95bd54dc0ecb3d0ca3ce7831a8abb661704d974a795926ad0/mistapi-0.64.3.tar.gz", hash = "sha256:89413029a426dd1cc2b782bb92ffcf70aefd999d0545466413e61b95fd571133", size = 6669957, upload-time = "2026-12-23T14:42:09.867Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/32/24/a53500aa5faea1aa768c371f28a1d0d4fa8bda8b0f87cdf4f4b8679f9a45/mistapi-0.64.2-py3-none-any.whl", hash = "sha256:47fed3ec93acbc5cdd06fc939080f660b57f78820923f2e3b85b784a629b314d", size = 386038, upload-time = "2026-11-25T13:36:21.241Z" },
+    { url = "https://files.pythonhosted.org/packages/bf/2a/7be73401f48ab1a14bb7a1fd0975a824bf5a6732237725783f4621affa7a/mistapi-0.64.3-py3-none-any.whl", hash = "sha256:42d39365fefc889e1e57047226bc2a006ce9676cae70b5c4cced5bbd9f0184f3", size = 386352, upload-time = "2026-12-23T14:42:07.793Z" },
 ]
 
 [[package]]
@@ -1013,7 +1013,7 @@ requires-dist = [
     { name = "fastmcp", specifier = ">=3.1.0" },
     { name = "jsonschema", specifier = ">=4.22" },
     { name = "mcp", extras = ["cli"], specifier = ">=1.9.2" },
-    { name = "mistapi", specifier = ">=0.64.2" },
+    { name = "mistapi", specifier = ">=0.64.3" },
 ]
 
 [package.metadata.requires-dev]
