@@ -722,6 +722,11 @@ def _gen_tools_additional_required_parameters(parameters: list) -> str:
                 additional_parameters += f"                    'message': '`{param_name}` parameter is required when `{required_if_match_name}` is \"{value}\".',\n"
                 additional_parameters += "            }\n"
                 additional_parameters += "        )\n\n"
+        if param.get("only_if") and "default" in (param.get("schema") or {}):
+            raise ValueError(
+                f"Parameter '{param_name}' uses only_if and must not define a default; "
+                "the default would always trigger the only_if guard."
+            )
         for only_if_match_name, only_if_values in param.get("only_if", {}).items():
             only_if_values_str = ""
             if isinstance(only_if_values, list):

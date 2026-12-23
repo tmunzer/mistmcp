@@ -11,10 +11,70 @@
 """
 
 import json
+import re
+from collections.abc import Callable
+from urllib.parse import urlparse
 
 from mistapi.__api_response import APIResponse
 
 from mistmcp.logger import logger
+
+
+def summarize_items(items: list, key: str = "name") -> list:
+    """Reduce list entries to ``{key, id}``, dropping entries without ``key``."""
+    return [
+        {key: item.get(key), "id": item.get("id")}
+        for item in items
+        if isinstance(item, dict) and item.get(key)
+    ]
+
+
+def add_inventory_device_ids(items: list) -> list:
+    """Add the device ID derived from the device (or virtual chassis) MAC."""
+    for device in items:
+        if isinstance(device, dict) and (mac := device.get("vc_mac") or device.get("mac")):
+            device["device_id"] = f"00000000-0000-0000-1000-{mac}"
+    return items
+
+
+# Pages fetched through ``mist_get_next_page`` must keep the shape returned by
+# the tool that produced the ``next`` URL. Matching on the URL path keeps this
+# stateless across server processes.
+_NAME_SUMMARY_COLLECTIONS = {
+    "orgs": (
+        "aamwprofiles|alarmtemplates|avprofiles|deviceprofiles|evpn_topologies|"
+        "gatewaytemplates|idpprofiles|mxclusters|mxedges|mxtunnels|"
+        "networktemplates|rftemplates|securityzones|servicepolicies|services|"
+        "sites|sitetemplates|templates|webhooks|zonepolicies"
+    ),
+    "sites": "evpn_topologies|maps|mxedges|webhooks",
+}
+_PAGE_FORMATTERS: tuple[tuple[re.Pattern, Callable[[list], list]], ...] = (
+    (re.compile(r"^/api/v1/orgs/[^/]+/inventory/search$"), add_inventory_device_ids),
+    (
+        re.compile(r"^/api/v1/(?:orgs|sites)/[^/]+/wlans$"),
+        lambda items: summarize_items(items, "ssid"),
+    ),
+    *(
+        (re.compile(rf"^/api/v1/{scope}/[^/]+/(?:{names})$"), summarize_items)
+        for scope, names in _NAME_SUMMARY_COLLECTIONS.items()
+    ),
+)
+
+
+def apply_page_formatter(url: str, response: APIResponse) -> None:
+    """Apply the originating tool's item formatting to a page fetched from ``url``."""
+    path = urlparse(url).path.rstrip("/")
+    for pattern, formatter in _PAGE_FORMATTERS:
+        if not pattern.match(path):
+            continue
+        if isinstance(response.data, list):
+            response.data = formatter(response.data)
+        elif isinstance(response.data, dict) and isinstance(
+            response.data.get("results"), list
+        ):
+            response.data["results"] = formatter(response.data["results"])
+        return
 
 
 def _get_total(response: APIResponse) -> int | None:
