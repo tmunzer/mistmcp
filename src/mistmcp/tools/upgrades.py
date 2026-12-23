@@ -244,6 +244,18 @@ PAYLOAD_CONTRACTS: dict[UpgradeActionType, dict[str, Any]] = {
 }
 
 
+def _filter_versions_by_model(data: Any, model: str) -> Any:
+    """Keep only firmware entries for the requested comma-separated models."""
+    models = {item.strip().lower() for item in model.split(",") if item.strip()}
+    if not models or not isinstance(data, list):
+        return data
+    return [
+        entry
+        for entry in data
+        if isinstance(entry, dict) and str(entry.get("model", "")).lower() in models
+    ]
+
+
 def _format_attribute_descriptions(contract: dict[str, Any]) -> str:
     descriptions: dict[str, str] = contract.get("attribute_descriptions", {})
     entries: list[str] = []
@@ -686,7 +698,7 @@ async def upgrades(
     model: Annotated[
         str | None,
         Field(
-            description="""Model filter for available device versions listing.""",
+            description="""Model filter for available device versions listing. Exact model name, case insensitive; use a comma-separated list for several models (e.g. `AP45,AP34`). Only versions for these models are returned.""",
             default=None,
         ),
     ],
@@ -953,6 +965,11 @@ async def upgrades(
                 )
 
         await process_response(response)
+        if model and action_type in (
+            UpgradeActionType.LIST_ORG_AVAILABLE_DEVICE_VERSIONS,
+            UpgradeActionType.LIST_SITE_AVAILABLE_DEVICE_VERSIONS,
+        ):
+            response.data = _filter_versions_by_model(response.data, model)
         return format_response(response, response_format)
     except ToolError:
         raise
