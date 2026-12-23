@@ -34,12 +34,14 @@ class Stats_type(Enum):
     ORG_OSPF = "org_ospf"
     ORG_PEER_PATHS = "org_peer_paths"
     ORG_PORTS = "org_ports"
+    ORG_VTEP = "org_vtep"
     SITE_MXEDGES = "site_mxedges"
     SITE_WIRELESS_CLIENTS = "site_wireless_clients"
     SITE_DEVICES = "site_devices"
     SITE_BGP = "site_bgp"
     SITE_OSPF = "site_ospf"
     SITE_PORTS = "site_ports"
+    SITE_VTEP = "site_vtep"
 
 
 class Device_type(Enum):
@@ -64,7 +66,7 @@ async def get_stats(
     stats_type: Annotated[
         Stats_type,
         Field(
-            description="""Type of statistics to retrieve: org, sites, org_mxedges, org_wireless_clients, org_devices, org_bgp, org_ospf, org_peer_paths, org_ports, site_mxedges, site_wireless_clients, site_devices, site_bgp, site_ospf, or site_ports"""
+            description="""Type of statistics to retrieve: org, sites, org_mxedges, org_wireless_clients, org_devices, org_bgp, org_ospf, org_peer_paths, org_ports, org_vtep, site_mxedges, site_wireless_clients, site_devices, site_bgp, site_ospf, site_ports, site_vtep"""
         ),
     ],
     org_id: Annotated[UUID, Field(description="""Organization ID""")],
@@ -167,6 +169,15 @@ async def get_stats(
                     }
                 )
 
+        if object_type.value == "site_vtep":
+            if not site_id:
+                raise ToolError(
+                    {
+                        "status_code": 400,
+                        "message": '`site_id` parameter is required when `stats_type` is "site_vtep".',
+                    }
+                )
+
         if device_type and stats_type.value not in ["org_devices", "site_devices"]:
             raise ToolError(
                 {
@@ -255,6 +266,14 @@ async def get_stats(
                     limit=limit,
                 )
                 await process_response(response)
+            case "org_vtep":
+                response = mistapi.api.v1.orgs.stats.searchOrgVtepStats(
+                    apisession,
+                    org_id=str(org_id),
+                    mac=str(object_id) if object_id else None,
+                    limit=limit,
+                )
+                await process_response(response)
             case "site_mxedges":
                 if object_id:
                     response = mistapi.api.v1.sites.stats.getSiteMxEdgeStats(
@@ -325,6 +344,14 @@ async def get_stats(
                 await process_response(response)
             case "site_ports":
                 response = mistapi.api.v1.sites.stats.searchSiteSwOrGwPorts(
+                    apisession,
+                    site_id=str(site_id),
+                    mac=str(object_id) if object_id else None,
+                    limit=limit,
+                )
+                await process_response(response)
+            case "site_vtep":
+                response = mistapi.api.v1.sites.stats.searchSiteVtepStats(
                     apisession,
                     site_id=str(site_id),
                     mac=str(object_id) if object_id else None,
