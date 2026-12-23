@@ -27,6 +27,8 @@
 - Orgs Clients - SDK
 - Orgs Cert
 - Orgs Devices - SSR
+- Orgs Devices - AOSCX
+- Orgs Devices - EdgeConnect
 - Orgs Maps
 - Orgs Marvis Invites
 - Orgs Integration Cradlepoint
@@ -109,3 +111,5 @@
 - Constants Events
 - Constants Models
 - Orgs AP Templates
+- Orgs OAuth2
+- Orgs Security Zones
