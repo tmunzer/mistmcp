@@ -966,7 +966,7 @@ wheels = [
 
 [[package]]
 name = "mistapi"
-version = "0.62.0"
+version = "0.64.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "deprecation" },
@@ -974,13 +974,12 @@ dependencies = [
     { name = "keyring" },
     { name = "python-dotenv" },
     { name = "requests" },
-    { name = "sshkeyboard" },
     { name = "tabulate" },
     { name = "websocket-client" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/ae/fd/35ea0947dcf2657d2946662742f2253b27ffef352295585915c8f9d68cdd/mistapi-0.62.0.tar.gz", hash = "sha256:7d2a87594f528ed29f226c329a5f22b006edf85cb23f6fecbaa8c7bff4f592cc", size = 5380771, upload-time = "2026-05-01T15:54:38.18Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/20/0e/2e5fc03e7ff0897f11f85bad1a647c0b193b3dcff5e29e665fee5fae84da/mistapi-0.64.2.tar.gz", hash = "sha256:abbd1d74fff00f0a0e3df11353220c2750bc385364f41e4173b543c9393086ee", size = 6423620, upload-time = "2026-11-25T13:36:22.881Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f6/b8/fc23303b0932a4e1d336136bd9be902f349141c99750b4c9b644e875a8a5/mistapi-0.62.0-py3-none-any.whl", hash = "sha256:e522cca141cb7a2fb045b703830be92fe4c32305f3cba0ac3319c861d5aec701", size = 321947, upload-time = "2026-05-01T15:54:36.056Z" },
+    { url = "https://files.pythonhosted.org/packages/32/24/a53500aa5faea1aa768c371f28a1d0d4fa8bda8b0f87cdf4f4b8679f9a45/mistapi-0.64.2-py3-none-any.whl", hash = "sha256:47fed3ec93acbc5cdd06fc939080f660b57f78820923f2e3b85b784a629b314d", size = 386038, upload-time = "2026-11-25T13:36:21.241Z" },
 ]
 
 [[package]]
@@ -1014,7 +1013,7 @@ requires-dist = [
     { name = "fastmcp", specifier = ">=3.1.0" },
     { name = "jsonschema", specifier = ">=4.22" },
     { name = "mcp", extras = ["cli"], specifier = ">=1.9.2" },
-    { name = "mistapi", specifier = ">=0.60.4" },
+    { name = "mistapi", specifier = ">=0.64.2" },
 ]
 
 [package.metadata.requires-dev]
@@ -1850,15 +1849,6 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/f7/2b/58abc2d1fd397e7dde08e947e05c884d8ef2f78d5e2588c17a12d42d6994/sse_starlette-3.4.4.tar.gz", hash = "sha256:07e0fa0460138baf25cdd5fb28683472c3995dc1642225191b3832d62526bcb0", size = 31819, upload-time = "2026-05-12T17:37:17.019Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/dc/67/805710444ea8cc75fbf70b920ed431a560c4bf9c57f7d5a3117213189399/sse_starlette-3.4.4-py3-none-any.whl", hash = "sha256:3f4dd50d8aed2771a091f3a83000323fc3844541c16b4fe585ae2420cc6df973", size = 16514, upload-time = "2026-05-12T17:37:15.601Z" },
-]
-
-[[package]]
-name = "sshkeyboard"
-version = "2.3.1"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/e3/7b/d78e6ade4bb4680d0a610ed02047c4de04db62de8864193bf842c59c47cb/sshkeyboard-2.3.1.tar.gz", hash = "sha256:3273be5b2fde7f8d2ea075d40e1981104ac0928d7b77a848756f08d0e66a3d9f", size = 20296, upload-time = "2021-10-28T11:37:08.07Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/ea/b6/d24c6184348a91386e5ca5fe3e46668ef978dd694ff98574ef0dd5904522/sshkeyboard-2.3.1-py3-none-any.whl", hash = "sha256:05ec2cb116bd9c4a7c17d7add4a5af74e12eb2add24c110608cb90f6812692f9", size = 12870, upload-time = "2021-10-28T11:37:05.566Z" },
 ]
 
 [[package]]
