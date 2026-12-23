@@ -23,7 +23,7 @@ def test_generator_rejects_default_for_mode_specific_parameter(monkeypatch):
     monkeypatch.syspath_prepend(
         str(Path(__file__).resolve().parents[1] / "mcp_generator")
     )
-    from mcp_generator.generate_from_openapi import (
+    from generate_from_openapi import (
         _gen_tools_additional_required_parameters,
     )
 
@@ -238,7 +238,7 @@ def test_generator_keeps_api_enum_values_and_conditional_descriptions(monkeypatc
     monkeypatch.syspath_prepend(
         str(Path(__file__).resolve().parents[1] / "mcp_generator")
     )
-    from mcp_generator.generate_from_openapi import _process_params
+    from generate_from_openapi import _process_params
 
     _, _, enums, parameters, _ = _process_params(
         {},
