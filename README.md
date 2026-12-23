@@ -32,15 +32,17 @@ The server exposes a focused set of tools grouped by workflow. This is the quick
 | Configuration changes | `mist_update_configuration_objects`, `mist_change_configuration_objects` | Create, update, and delete supported configuration objects. These tools require `--enable-write-tools`. |
 | Monitoring and events | `mist_search_events`, `mist_search_audit_logs`, `mist_get_stats` | Investigate events, audit history, alarms, and operational statistics across organizations, sites, devices, clients, and ports. |
 | Assurance and AI insights | `mist_get_sle`, `mist_get_insight_metrics`, `mist_get_site_rrm_info`, `mist_troubleshoot` | Explore SLEs, Mist AI insight metrics, radio resource management state, and Marvis troubleshooting output. |
-| Device operations | `mist_utilities`, `mist_list_upgrades` | Run device-side diagnostics and maintenance helpers or inspect upgrade information. Call `mist_utilities` with only `device_type` to list the supported platform-specific utilities. Some state-changing utility actions require write tools, and the disruptive ones also trigger elicitation. |
+| Device operations | `mist_utilities`, `mist_upgrades` | Run device-side diagnostics and maintenance helpers, inspect upgrade jobs and available firmware, or request and cancel upgrades. Upgrade confirmations show the target scope, firmware, and any supplied rollout strategy or schedule. Call `mist_utilities` with only `device_type` to list the supported platform-specific utilities. |
 | Inventory and security context | `mist_get_org_licenses`, `mist_list_rogue_devices` | Review organization license usage and detect or inspect rogue AP activity seen by a site. |
 
 ## Installation
 
 **Requirements:**
-- Python 3.10+
+- Python 3.11+
 - [uv](https://docs.astral.sh/uv/)
 - Mist API credentials (API token)
+
+The project requires `mistapi` 0.64.2 or newer for the organization security zone and zone policy APIs.
 
 Install dependencies:
 
