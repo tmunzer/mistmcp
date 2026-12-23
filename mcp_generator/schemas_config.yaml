@@ -35,7 +35,7 @@ org_deviceprofile_gateway: deviceprofile_gateway
 
 org_network: network
 
-org_servicepolicy: service_policy
+org_servicepolicy: org_service_policy
 
 org_vpn: vpn
 
@@ -74,3 +74,6 @@ site_wxlantag: wxlan_tag
 
 org_setting: org_setting
 site_setting: site_setting
+
+org_info: org
+org_wlantemplate: template

@@ -30080,10 +30080,37 @@ SCHEMAS_DATA: dict = _json.loads(
   },
   "org_servicepolicy": {
     "schema": {
-      "additionalProperties": false,
+      "description": "Organization-level service policy that allows or denies traffic for tenants and services",
       "properties": {
+        "aamw": {
+          "additionalProperties": false,
+          "description": "Advanced anti-malware settings applied by this service policy",
+          "properties": {
+            "aamwprofile_id": {
+              "description": "Organization-level advanced anti-malware profile ID; takes precedence over inline `profile` settings",
+              "format": "uuid",
+              "type": "string"
+            },
+            "enabled": {
+              "default": false,
+              "description": "Whether advanced anti-malware inspection is enabled for the service policy",
+              "type": "boolean"
+            },
+            "profile": {
+              "default": "standard",
+              "description": "Built-in advanced anti-malware inspection profile to apply. enum: `docsonly`, `executables`, `standard`.",
+              "enum": [
+                "docsonly",
+                "executables",
+                "standard"
+              ],
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
         "action": {
-          "description": "enum: `allow`, `deny`",
+          "description": "Allow or deny action for traffic matched by this service policy",
           "enum": [
             "allow",
             "deny"
@@ -30092,19 +30119,20 @@ SCHEMAS_DATA: dict = _json.loads(
         },
         "antivirus": {
           "additionalProperties": false,
-          "description": "For SRX-only",
+          "description": "Malware and virus inspection settings applied by this service policy",
           "properties": {
             "avprofile_id": {
-              "description": "org-level AV Profile can be used, this takes precedence over 'profile'",
+              "description": "Organization-level antivirus profile ID; takes precedence over inline `profile` settings",
               "format": "uuid",
               "type": "string"
             },
             "enabled": {
               "default": false,
+              "description": "Whether antivirus inspection is enabled for the service policy",
               "type": "boolean"
             },
             "profile": {
-              "description": "Default / noftp / httponly / or keys from av_profiles",
+              "description": "Antivirus profile name to apply, such as `default`, `noftp`, `httponly`, or an AV profile key",
               "type": "string"
             }
           },
@@ -30112,23 +30140,34 @@ SCHEMAS_DATA: dict = _json.loads(
         },
         "appqoe": {
           "additionalProperties": false,
-          "description": "SRX only",
+          "description": "Application QoE settings applied by this service policy",
           "properties": {
             "enabled": {
               "default": false,
+              "description": "Whether application QoE is enabled for the service policy",
               "type": "boolean"
             }
           },
           "type": "object"
         },
+        "created_time": {
+          "description": "Epoch timestamp when the service policy was created",
+          "format": "double",
+          "readOnly": true,
+          "type": "number"
+        },
         "ewf": {
+          "description": "Enhanced web filtering rules applied by this service policy",
           "items": {
             "additionalProperties": false,
+            "description": "Enhanced web filtering rule applied by a service policy",
             "properties": {
               "alert_only": {
+                "description": "Whether matching enhanced web filtering traffic is logged without being blocked",
                 "type": "boolean"
               },
               "block_message": {
+                "description": "Message returned when enhanced web filtering blocks a request",
                 "examples": [
                   "Access to this URL Category has been blocked"
                 ],
@@ -30136,11 +30175,12 @@ SCHEMAS_DATA: dict = _json.loads(
               },
               "enabled": {
                 "default": false,
+                "description": "Whether this enhanced web filtering rule is enabled",
                 "type": "boolean"
               },
               "profile": {
                 "default": "strict",
-                "description": "enum: `critical`, `standard`, `strict`",
+                "description": "Enhanced web filtering profile applied by this rule. enum: `critical`, `standard`, `strict`.",
                 "enum": [
                   "critical",
                   "standard",
@@ -30153,14 +30193,26 @@ SCHEMAS_DATA: dict = _json.loads(
           },
           "type": "array"
         },
+        "id": {
+          "description": "Unique identifier of the service policy",
+          "examples": [
+            "53f10664-3ce8-4c27-b382-0ef66432349f"
+          ],
+          "format": "uuid",
+          "readOnly": true,
+          "type": "string"
+        },
         "idp": {
           "additionalProperties": false,
+          "description": "Intrusion detection and prevention settings applied by this service policy",
           "properties": {
             "alert_only": {
+              "description": "Whether to alert without enforcing IDP prevention actions",
               "type": "boolean"
             },
             "enabled": {
               "default": false,
+              "description": "Whether IDP inspection is enabled for the policy",
               "type": "boolean"
             },
             "idpprofile_id": {
@@ -30180,27 +30232,44 @@ SCHEMAS_DATA: dict = _json.loads(
           "type": "object"
         },
         "local_routing": {
-          "description": "access within the same VRF",
+          "description": "Whether the policy permits access within the same VRF",
           "type": "boolean"
         },
+        "modified_time": {
+          "description": "Epoch timestamp when the service policy was last modified",
+          "format": "double",
+          "readOnly": true,
+          "type": "number"
+        },
         "name": {
+          "description": "Display name of the service policy",
+          "type": "string"
+        },
+        "org_id": {
+          "description": "Organization that owns this service policy",
+          "examples": [
+            "a97c1b22-a4e9-411e-9bfd-d8695a0f9e61"
+          ],
+          "format": "uuid",
+          "readOnly": true,
           "type": "string"
         },
         "path_preference": {
-          "description": "By default, we derive all paths available and use them. Optionally, you can customize by using `path_preference`",
+          "description": "By default, we derive all paths available and use them, optionally, you can customize by using `path_preference`",
           "type": "string"
         },
         "secintel": {
           "additionalProperties": false,
-          "description": "SRX only",
+          "description": "Juniper SecIntel threat intelligence settings applied by this service policy",
           "properties": {
             "enabled": {
               "default": false,
+              "description": "Whether SecIntel inspection is enabled for the service policy",
               "type": "boolean"
             },
             "profile": {
               "default": "default",
-              "description": "enum: `default`, `standard`, `strict`",
+              "description": "Protection level applied by SecIntel inspection. enum: `default`, `standard`, `strict`.",
               "enum": [
                 "default",
                 "standard",
@@ -30209,100 +30278,27 @@ SCHEMAS_DATA: dict = _json.loads(
               "type": "string"
             },
             "secintelprofile_id": {
-              "description": "org-level secintel Profile can be used, this takes precedence over 'profile'",
+              "description": "Organization-level SecIntel profile ID; takes precedence over inline `profile` settings",
               "type": "string"
             }
           },
           "type": "object"
         },
-        "servicepolicy_id": {
-          "description": "Used to link servicepolicy defined at org level and overwrite some attributes",
-          "format": "uuid",
-          "type": "string"
-        },
         "services": {
+          "description": "Application services or groups matched by this policy",
           "items": {
             "type": "string"
           },
           "type": "array",
           "uniqueItems": true
         },
-        "skyatp": {
-          "additionalProperties": false,
-          "description": "SRX only",
-          "properties": {
-            "dns_dga_detection": {
-              "additionalProperties": false,
-              "properties": {
-                "enabled": {
-                  "type": "boolean"
-                },
-                "profile": {
-                  "description": "enum: `default`, `standard`, `strict`",
-                  "enum": [
-                    "default",
-                    "standard",
-                    "strict"
-                  ],
-                  "type": "string"
-                }
-              },
-              "type": "object"
-            },
-            "dns_tunnel_detection": {
-              "additionalProperties": false,
-              "properties": {
-                "enabled": {
-                  "type": "boolean"
-                },
-                "profile": {
-                  "description": "enum: `default`, `standard`, `strict`",
-                  "enum": [
-                    "default",
-                    "standard",
-                    "strict"
-                  ],
-                  "type": "string"
-                }
-              },
-              "type": "object"
-            },
-            "http_inspection": {
-              "additionalProperties": false,
-              "properties": {
-                "enabled": {
-                  "type": "boolean"
-                },
-                "profile": {
-                  "description": "enum: `standard`, `strict`",
-                  "enum": [
-                    "standard",
-                    "strict"
-                  ],
-                  "type": "string"
-                }
-              },
-              "type": "object"
-            },
-            "iot_device_policy": {
-              "additionalProperties": false,
-              "properties": {
-                "enabled": {
-                  "type": "boolean"
-                }
-              },
-              "type": "object"
-            }
-          },
-          "type": "object"
-        },
         "ssl_proxy": {
           "additionalProperties": false,
-          "description": "For SRX-only",
+          "description": "SSL proxy inspection settings applied by this service policy",
           "properties": {
             "ciphers_category": {
               "default": "strong",
-              "description": "enum: `medium`, `strong`, `weak`",
+              "description": "Allowed cipher strength category for SSL proxy inspection. enum: `medium`, `strong`, `weak`.",
               "enum": [
                 "medium",
                 "strong",
@@ -30312,34 +30308,14 @@ SCHEMAS_DATA: dict = _json.loads(
             },
             "enabled": {
               "default": false,
+              "description": "Whether SSL proxy inspection is enabled for the service policy",
               "type": "boolean"
-            }
-          },
-          "type": "object"
-        },
-        "syslog": {
-          "additionalProperties": false,
-          "description": "Required for syslog logging",
-          "properties": {
-            "enabled": {
-              "default": false,
-              "type": "boolean"
-            },
-            "server_names": {
-              "examples": [
-                [
-                  "dc_syslog_server"
-                ]
-              ],
-              "items": {
-                "type": "string"
-              },
-              "type": "array"
             }
           },
           "type": "object"
         },
         "tenants": {
+          "description": "Tenant names matched by this service policy",
           "items": {
             "type": "string"
           },
@@ -30349,7 +30325,7 @@ SCHEMAS_DATA: dict = _json.loads(
       },
       "type": "object"
     },
-    "_schema_name": "service_policy"
+    "_schema_name": "org_service_policy"
   },
   "org_vpn": {
     "schema": {
@@ -46951,6 +46927,210 @@ SCHEMAS_DATA: dict = _json.loads(
       "type": "object"
     },
     "_schema_name": "site_setting"
+  },
+  "org_info": {
+    "schema": {
+      "description": "Mist organization containing sites, devices, users, and organization-level settings",
+      "properties": {
+        "alarmtemplate_id": {
+          "description": "Org-level alarm template ID used as the default for sites",
+          "format": "uuid",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "allow_mist": {
+          "default": true,
+          "description": "Whether Mist support access is allowed for this organization",
+          "type": "boolean"
+        },
+        "created_time": {
+          "description": "Epoch timestamp when the organization was created",
+          "format": "double",
+          "readOnly": true,
+          "type": "number"
+        },
+        "id": {
+          "description": "Unique identifier of the organization",
+          "examples": [
+            "53f10664-3ce8-4c27-b382-0ef66432349f"
+          ],
+          "format": "uuid",
+          "readOnly": true,
+          "type": "string"
+        },
+        "modified_time": {
+          "description": "Epoch timestamp when the organization was last modified",
+          "format": "double",
+          "readOnly": true,
+          "type": "number"
+        },
+        "msp_id": {
+          "description": "Managed service provider account that owns this organization, when applicable",
+          "examples": [
+            "b9d42c2e-88ee-41f8-b798-f009ce7fe909"
+          ],
+          "format": "uuid",
+          "readOnly": true,
+          "type": "string"
+        },
+        "msp_logo_url": {
+          "description": "logo uploaded by the MSP with advanced tier, only present if provided",
+          "examples": [
+            "https://example.com/logo/b9d42c2e-88ee-41f8-b798-f009ce7fe909.jpeg"
+          ],
+          "format": "uri",
+          "readOnly": true,
+          "type": "string"
+        },
+        "msp_name": {
+          "description": "Name of the msp the org belongs to",
+          "examples": [
+            "MSP"
+          ],
+          "readOnly": true,
+          "type": "string"
+        },
+        "name": {
+          "description": "Display name of the organization",
+          "examples": [
+            "Org"
+          ],
+          "type": "string"
+        },
+        "orggroup_ids": {
+          "description": "Organization group IDs that include this organization",
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "session_expiry": {
+          "default": 1440,
+          "description": "Admin session lifetime for the organization, in minutes",
+          "format": "int32",
+          "maximum": 20160,
+          "minimum": 10,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "_schema_name": "org"
+  },
+  "org_wlantemplate": {
+    "schema": {
+      "description": "WLAN template configuration applied across sites or site groups",
+      "properties": {
+        "applies": {
+          "additionalProperties": false,
+          "description": "Organizations, sites, or site groups targeted by this WLAN template",
+          "properties": {
+            "org_id": {
+              "description": "Organization included in the WLAN template application scope",
+              "format": "uuid",
+              "type": "string"
+            },
+            "site_ids": {
+              "description": "Sites included in the WLAN template application scope",
+              "items": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "sitegroup_ids": {
+              "description": "Site groups included in the WLAN template application scope",
+              "items": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        },
+        "created_time": {
+          "description": "Timestamp when the WLAN template was created",
+          "format": "double",
+          "readOnly": true,
+          "type": "number"
+        },
+        "deviceprofile_ids": {
+          "description": "Device profile IDs that further limit where this WLAN template applies",
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "exceptions": {
+          "additionalProperties": false,
+          "description": "Sites or site groups excluded from this WLAN template even when included by the application scope",
+          "properties": {
+            "site_ids": {
+              "description": "Sites excluded from the WLAN template application scope",
+              "items": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "sitegroup_ids": {
+              "description": "Site groups excluded from the WLAN template application scope",
+              "items": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        },
+        "filter_by_deviceprofile": {
+          "description": "Whether to further filter by Device Profile",
+          "type": "boolean"
+        },
+        "id": {
+          "description": "Unique identifier of the WLAN template",
+          "examples": [
+            "53f10664-3ce8-4c27-b382-0ef66432349f"
+          ],
+          "format": "uuid",
+          "readOnly": true,
+          "type": "string"
+        },
+        "modified_time": {
+          "description": "Timestamp when the WLAN template was last modified",
+          "format": "double",
+          "readOnly": true,
+          "type": "number"
+        },
+        "name": {
+          "description": "Display name of the WLAN template",
+          "type": "string"
+        },
+        "org_id": {
+          "description": "Organization that owns this WLAN template",
+          "examples": [
+            "a97c1b22-a4e9-411e-9bfd-d8695a0f9e61"
+          ],
+          "format": "uuid",
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "_schema_name": "template"
   }
 }
 """

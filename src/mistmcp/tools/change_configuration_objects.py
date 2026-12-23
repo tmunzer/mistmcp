@@ -20,6 +20,11 @@ from fastmcp.exceptions import ToolError
 from mistapi.__api_response import APIResponse
 from pydantic import Field
 
+from mistmcp.configuration_preflight import (
+    configuration_confirmation_message,
+    read_configuration_target,
+    validate_configuration_payload,
+)
 from mistmcp.elicitation_processor import config_elicitation_handler
 from mistmcp.logger import logger
 from mistmcp.request_processor import get_apisession
@@ -73,6 +78,9 @@ class Action_type(Enum):
     name="mist_change_configuration_objects",
     description="""Update, create or delete configuration object for a specified org or site.
 
+Known payload fields are validated against the bundled Mist schemas before approval.
+Update and delete confirmations read only the target object. Previews do not display credentials or nested values.
+
 IMPORTANT:
 When updating an existing object:
 1. Retrieve the current object with `mist_get_configuration_objects`
@@ -115,28 +123,28 @@ async def change_configuration_objects(
         ),
     ],
     payload: Annotated[
-        dict,
+        dict | None,
         Field(
             description="""JSON payload of the configuration object to update or create. When updating an existing object, include the attributes to create or update; root attributes omitted from the payload are not removed from Mist. To remove a root attribute, include it in the payload with the same name prefixed by '-' and an empty string value; for example, {'-dhcpd_config': ''} removes the root attribute 'dhcpd_config'. It is recommended to first retrieve the current configuration object using the `mist_get_configuration_objects` tool and use the retrieved object as a base for the payload, modifying only the desired attributes""",
             default=None,
         ),
     ],
     org_id: Annotated[
-        UUID,
+        UUID | None,
         Field(
             description="""Organization ID. Required when object_type starts with 'org_'""",
             default=None,
         ),
     ],
     site_id: Annotated[
-        UUID,
+        UUID | None,
         Field(
             description="""Site ID. Required when object_type starts with 'site_'""",
             default=None,
         ),
     ],
     object_id: Annotated[
-        UUID,
+        UUID | None,
         Field(
             description="""ID of the specific configuration object to update. Required when action_type is 'update' or 'delete'""",
             default=None,
@@ -174,33 +182,21 @@ async def change_configuration_objects(
 
     logger.debug("Tool change_configuration_objects called")
     logger.debug(
-        "Input Parameters: object_type: %s, payload: %s, org_id: %s, site_id: %s, object_id: %s",
+        "Input Parameters: action_type: %s, object_type: %s, org_id: %s, site_id: %s, object_id: %s",
+        action_type,
         object_type,
-        payload,
         org_id,
         site_id,
         object_id,
     )
 
-    action_wording = "create a new"
-    if action_type == Action_type.UPDATE:
-        if not object_id:
-            raise ToolError(
-                {
-                    "status_code": 400,
-                    "message": "object_id parameter is required when action_type is 'update'.",
-                }
-            )
-        action_wording = "update an existing"
-    elif action_type == Action_type.DELETE:
-        if not object_id:
-            raise ToolError(
-                {
-                    "status_code": 400,
-                    "message": "object_id parameter is required when action_type is 'delete'.",
-                }
-            )
-        action_wording = "delete an existing"
+    if action_type != Action_type.CREATE and object_id is None:
+        raise ToolError(
+            {
+                "status_code": 400,
+                "message": f"object_id parameter is required when action_type is '{action_type.value}'.",
+            }
+        )
 
     if object_type.value.startswith("org_") and not org_id:
         raise ToolError(
@@ -224,24 +220,60 @@ async def change_configuration_objects(
             }
         )
 
-    if object_type == Object_type.SITE_DEVICES and action_type != Action_type.UPDATE:
+    if (
+        object_type
+        in {
+            Object_type.ORG_INFO,
+            Object_type.ORG_SETTINGS,
+            Object_type.SITE_SETTINGS,
+            Object_type.SITE_DEVICES,
+        }
+        and action_type != Action_type.UPDATE
+    ):
         raise ToolError(
             {
                 "status_code": 400,
                 "message": (
-                    "`site_devices` supports `update` only. "
+                    f"`{object_type.value}` supports `update` only. "
                     "Use `action_type=update` with `object_id`."
                 ),
             }
         )
 
+    payload = validate_configuration_payload(
+        action_type.value, object_type.value, payload
+    )
+    apisession, response_format = await get_apisession()
+
     if ctx:
+        current = None
+        if action_type != Action_type.CREATE and object_id is not None:
+            try:
+                current = await read_configuration_target(
+                    apisession, object_type.value, org_id, site_id, object_id
+                )
+            except OSError as exc:
+                await handle_network_error(exc)
+                raise AssertionError("unreachable") from exc
+            if (
+                object_type
+                in {Object_type.SITE_DEVICES, Object_type.ORG_DEVICEPROFILES}
+                and action_type == Action_type.UPDATE
+            ):
+                validate_configuration_payload(
+                    action_type.value, object_type.value, payload, current
+                )
+        scope = (
+            f"organization {org_id}"
+            if object_type.value.startswith("org_")
+            else f"site {site_id}"
+        )
+        message = configuration_confirmation_message(
+            action_type.value, object_type.value, scope, object_id, payload, current
+        )
         try:
             elicitation_response = await config_elicitation_handler(
-                message=(
-                    f"The LLM wants to {action_wording} {object_type.value}. "
-                    "Do you accept to trigger the API call?"
-                ),
+                message=message,
                 ctx=ctx,
             )
         except Exception as exc:
@@ -262,9 +294,7 @@ async def change_configuration_objects(
         elif elicitation_response.action == "cancel":
             return {"message": "Action canceled by user."}
 
-    apisession, response_format = await get_apisession()
-
-    if object_type.value.startswith("org_"):
+    if object_type.value.startswith("org_") and org_id is not None:
         response = await _org_function(
             object_type=object_type,
             action_type=action_type,
@@ -273,7 +303,7 @@ async def change_configuration_objects(
             object_id=object_id,
             payload=payload,
         )
-    elif object_type.value.startswith("site_"):
+    elif object_type.value.startswith("site_") and site_id is not None:
         response = await _site_function(
             object_type=object_type,
             action_type=action_type,

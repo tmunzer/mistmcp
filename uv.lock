@@ -989,6 +989,7 @@ version = "0.0.0"
 source = { editable = "." }
 dependencies = [
     { name = "fastmcp" },
+    { name = "jsonschema" },
     { name = "mcp", extra = ["cli"] },
     { name = "mistapi" },
 ]
@@ -1011,6 +1012,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "fastmcp", specifier = ">=3.1.0" },
+    { name = "jsonschema", specifier = ">=4.22" },
     { name = "mcp", extras = ["cli"], specifier = ">=1.9.2" },
     { name = "mistapi", specifier = ">=0.60.4" },
 ]
